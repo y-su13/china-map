@@ -1,35 +1,40 @@
 # 示例说明
 
-## test_map.png
-
-测试地图，演示如何用 dict 方式画分省数据。
+## 连续数据示例：GDP 分布
 
 ```bash
-E:/ChatGLM2/envs/chatglm/python.exe scripts/draw_china_map.py \
-  --dict '{"北京": 0.12, "上海": 0.08, "广东": 0.15, "新疆": 0.20, "内蒙古": 0.18, "西藏": 0.05, "四川": 0.10, "云南": 0.07}' \
-  --title "测试地图" \
-  --value-format percent \
-  --output examples/test_map.png
-```
-
-## 真实数据示例
-
-参考 `C:/Users/WIN10/Desktop/地图/map.py` 中的用法：
-
-```bash
-E:/ChatGLM2/envs/chatglm/python.exe scripts/draw_china_map.py \
-  --data "C:/Users/WIN10/Desktop/地图/分省投标边界条件取值表_第二季度报告.xlsx" \
-  --sheet 风电 \
+python scripts/draw_china_map.py \
+  --data 各省GDP.xlsx \
   --province-col 省份 \
-  --value-col IRR \
-  --title "风电内部投资收益率" \
-  --value-format percent \
-  --output 风电收益率.png
+  --value-col GDP \
+  --title "各省GDP" \
+  --colorbar-title "GDP（万亿元）" \
+  --cmap Blues \
+  --value-format number \
+  --output 各省GDP.html
 ```
+
+## 分类数据示例：五大战区
+
+手动配色 + JSON 模板方式生成，参考 `examples/military_theaters.html`。
+
+核心逻辑：为每个战区指定离散颜色，直接操作 `map_template.json` 写入 SVG。
 
 ## 适用场景
 
-- 季度报告：分省投标边界条件分布、各省资源条件
-- 投资地图：分省收益率、分省装机分布
-- 风险地图：分省风险等级、分省政策风险
-- 市场分布：分省市场规模、分省竞争格局
+- 财务/投资：分省 IRR、成本、收入分布
+- 能源/电力：装机容量、发电量、利用小时数
+- 宏观经济：GDP、人口、财政收支
+- 市场分析：市场规模、渗透率、增速
+- 分类统计：战区划分、电网区域、能源类型
+
+## PNG 导出
+
+```bash
+# Chrome headless 截图，500 DPI，仅画布区域
+chrome --headless=new --disable-gpu --no-sandbox \
+  --window-size=891,704 \
+  --force-device-scale-factor=5.21 \
+  --screenshot=output.png file:///path/to/clean.html
+python -c "from PIL import Image; img=Image.open('output.png'); img.save('output.png', dpi=(500,500))"
+```

@@ -34,6 +34,7 @@ except ImportError:
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_PATH = os.path.join(SKILL_DIR, "data", "map_template.json")
+TEMPLATE_PATH_GRID = os.path.join(SKILL_DIR, "data", "map_template_grid.json")
 
 PROVINCES = [
     "北京", "天津", "河北", "山西", "内蒙古",
@@ -46,8 +47,12 @@ PROVINCES = [
 ]
 
 
-def load_template():
-    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
+def load_template(grid=False):
+    path = TEMPLATE_PATH_GRID if grid else TEMPLATE_PATH
+    if not os.path.exists(path):
+        print(f"模板文件不存在: {path}", file=sys.stderr)
+        sys.exit(1)
+    with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -84,7 +89,10 @@ def format_label(val, fmt, suffix=""):
     elif fmt == "percent_raw":
         return f"{val:.1f}%{suffix}"
     elif fmt == "number":
-        return f"{val:,.2f}{suffix}"
+        # 若值为整数（或以 .00 结尾的小数），以整数形式呈现；否则保留 1 位小数
+        if val == int(val):
+            return f"{int(val):,}{suffix}"
+        return f"{val:,.1f}{suffix}"
     elif fmt == "number_int":
         return f"{int(round(val))}{suffix}"
     else:
@@ -289,11 +297,12 @@ def main():
                         choices=["percent", "percent_raw", "number", "number_int", "none"])
     parser.add_argument("--label-suffix", default="", help="数值标签后缀")
     parser.add_argument("--colorbar-title", default="", help="色带标题（如：火电装机容量（万千瓦））")
+    parser.add_argument("--grid", action="store_true", help="电网模式：冀北/河北南网/蒙东/蒙西替换河北/内蒙古")
 
     args = parser.parse_args()
 
     data = load_data(args)
-    template = load_template()
+    template = load_template(grid=args.grid)
     html = build_html(template, data, args)
 
     with open(args.output, "w", encoding="utf-8") as f:

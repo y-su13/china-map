@@ -1,6 +1,6 @@
 ---
 name: china-map
-version: 2.1.0
+version: 2.3.0
 description: >-
   中国分省数据地图（choropleth）绘制工具。当用户需要把分省数据可视化到中国地图上、
   按省份着色显示数值大小时使用。触发词包括："画地图""分省地图""中国地图着色"
@@ -53,6 +53,8 @@ pip install pandas openpyxl
 5. 输出一个 Markdown 表格，包含：省份、原始值、修正后的值，让用户最终确认
 
 省名标准列表：北京 天津 河北 山西 内蒙古 辽宁 吉林 黑龙江 上海 江苏 浙江 安徽 福建 江西 山东 河南 湖北 湖南 广东 广西 海南 重庆 四川 贵州 云南 西藏 陕西 甘肃 青海 宁夏 新疆 台湾 香港 澳门
+
+**电网模式**（`--grid`）：以省级电网为单位，用 `冀北` + `河北南网` 替换 `河北`，`蒙东` + `蒙西` 替换 `内蒙古`，其余省不变，共 36 区。数据中省份名需相应调整。
 
 ### 第二步 · 判断数据类型
 
@@ -113,7 +115,33 @@ python scripts/draw_china_map.py \
 
 输出自包含 HTML 文件，浏览器双击即开。
 
-### 第六步 · 意外分支
+### 第六步 · 导出 PNG（仅用户明确要求时执行）
+
+不自动导出——用户说"导出PNG""导出图片"时才执行。
+
+**参数标准**：500 DPI，仅画布区域（无白边）。
+
+**步骤**：
+
+1. 生成无 padding 的精简 HTML（`*{margin:0;padding:0}`，`body{background:white}`，去掉 map-container 外层）
+2. Chrome headless 截图：
+```bash
+chrome --headless=new --disable-gpu --no-sandbox \
+  --window-size=<W>,<H> \
+  --force-device-scale-factor=5.21 \
+  --screenshot=<output.png> <file://.../clean.html>
+```
+3. Python PIL 写入 500 DPI 元数据：
+```python
+from PIL import Image
+img = Image.open('output.png')
+img.save('output.png', dpi=(500, 500))
+```
+4. 删除临时精简 HTML
+
+**参考输出**：891×704 SVG → 4642×3668 px PNG，~1 MB，9.3×7.3 英寸 @500 DPI。
+
+### 第七步 · 意外分支
 
 绘图完成后，用户可能提出以下调整：
 
@@ -140,7 +168,9 @@ pip install pandas openpyxl
 pip install matplotlib
 ```
 
-**Shapefile**：已随 skill 打包在 `data/shp/`，但**用户无需关心**——所有 SVG 路径已预计算为 `data/map_template.json`（1.4 MB，一次性生成，无需重算）。
+**Shapefile**：已随 skill 打包在 `data/shp/`，但**用户无需关心**——所有 SVG 路径已预计算为 `data/map_template.json`（1.5 MB，一次性生成，无需重算）。
+
+**GitHub**：[y-su13/china-map](https://github.com/y-su13/china-map) ——在线获取最新版脚本和文档。
 
 ## 输出格式
 
@@ -150,6 +180,14 @@ pip install matplotlib
 - 九段线（虚线）+ 国界线（实线），主图副图统一 `#ccc` 边框
 - 省名+数值标注：白描边文字，位置冻结在 CENTER_POINTS
 - 色带图例：上方显示数据名称（`--colorbar-title`），右侧 6 档数字标签，位于地图左下
+
+### 电网模式（`--grid`）
+
+使用 `--grid` 参数切换到省级电网单位地图。坐标系、SVG 尺寸、副图完全一致，区别仅为：
+- `河北` → `冀北` + `河北南网`
+- `内蒙古` → `蒙东` + `蒙西`
+- 其余省份不变，共 36 区
+- 标签坐标待后续冻结
 
 ## 省名标注位置
 
@@ -164,8 +202,10 @@ china-map/
 │   ├── draw_china_map.py           # 主脚本（轻量版：pandas + openpyxl）
 │   └── precompute_template.py      # 预计算脚本（一次性：cartopy + frykit）
 ├── data/
-│   ├── shp/                        # 原始 shapefile（34省 + 国界线）
-│   └── map_template.json           # 预计算 SVG 模板（1.5 MB，主图891×704+副图125×164）
+│   ├── shp_province/               # 省级 shapefile（34区）
+│   ├── shp_grid/                   # 电网 shapefile（冀北/河北南网/蒙东/蒙西）
+│   ├── map_template.json           # 预计算省级模板（1.5 MB，891×704+副图125×164）
+│   └── map_template_grid.json      # 预计算电网模板（1.5 MB，同尺寸36区）
 └── examples/
     └── test_map.html
 ```
